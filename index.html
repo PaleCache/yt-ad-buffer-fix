@@ -263,7 +263,12 @@
 
       let hideTimer;
       const show = () => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; };
-      const hide = () => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; };
+      const hide = () => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(6px)';
+        el.style.pointerEvents = 'none';
+        setTimeout(() => el.remove(), 300);
+      };
       const startHide = (ms) => { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms); };
 
       el.addEventListener('mouseenter', () => { clearTimeout(hideTimer); show(); });
