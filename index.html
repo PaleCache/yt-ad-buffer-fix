@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>Player</title>
+  <style>
+    * { margin:0; padding:0; box-sizing:border-box; }
+    html, body { height:100%; background:#000; overflow:hidden; }
+    #player { width:100%; height:100%; border:none; }
+    #msg { position:fixed; top:8px; left:8px; color:#fff; font:13px sans-serif;
+           background:rgba(0,0,0,.6); padding:6px 10px; display:none; z-index:9; }
+    #msg a { color:#2dd4bf; }
+  </style>
+</head>
+<body>
+  <div id="player"></div>
+  <div id="msg"></div>
+
+  <script src="https://www.youtube.com/iframe_api"
+          onerror="showMsg('YouTube IFrame API blocked or failed to load')"></script>
+  <script>
+    const params = new URLSearchParams(location.search);
+    const videoId = params.get('v') || '';
+    const valid = /^[\w-]{11}$/.test(videoId);
+    const list = params.get('list');
+    const t = params.get('t');
+
+    function parseTime(s) {
+      if (!s) return 0;
+      if (/^\d+$/.test(s)) return +s;
+      const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+      return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+    }
+
+   
+    let watchUrl = 'https://www.youtube.com/watch?v=' + videoId;
+    if (list) watchUrl += '&list=' + encodeURIComponent(list);
+    if (t) watchUrl += '&t=' + encodeURIComponent(t);
+
+    let player;
+    let lastTime = 0;
+    let retries = 0;
+    let stableTimer;
+    const MAX_RETRIES = 3;
+
+    function showMsg(text) {
+      const el = document.getElementById('msg');
+      el.textContent = text + ' — ';
+      const a = document.createElement('a');
+      a.href = watchUrl;
+      a.textContent = 'Open on YouTube';
+      el.append(a);
+      el.style.display = 'block';
+    }
+
+    function recover(code) {
+      if (retries >= MAX_RETRIES) {
+        showMsg('Playback failed (error ' + code + ') after ' + MAX_RETRIES + ' retries');
+        return;
+      }
+      retries++;
+      console.warn('Recovering from error', code, 'at', lastTime, 'retry', retries);
+      showMsg('Error ' + code + ' at ' + Math.floor(lastTime) + 's, retrying (' + retries + '/' + MAX_RETRIES + ')');
+      player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime - 1) });
+    }
+
+    function onYouTubeIframeAPIReady() {
+      if (!valid) {
+        showMsg('Use ?v=VIDEO_ID (11 characters)');
+        return;
+      }
+
+      player = new YT.Player('player', {
+        videoId,
+        width: '100%',
+        height: '100%',
+        playerVars: {
+          autoplay: 1,
+          start: parseTime(t),
+          rel: 0,
+          modestbranding: 1,
+          playsinline: 1,
+          enablejsapi: 1,
+          origin: location.origin
+        },
+        events: {
+          onReady: (e) => {
+            e.target.unMute();
+            e.target.playVideo();
+            setTimeout(() => {
+              const s = e.target.getPlayerState();
+              if (s === YT.PlayerState.UNSTARTED || s === YT.PlayerState.CUED) {
+                e.target.mute();
+                e.target.playVideo();
+                showMsg('Browser blocked autoplay with sound, use the speaker button');
+              }
+            }, 3000);
+          },
+          onStateChange: (e) => {
+            const names = { '-1':'unstarted', 0:'ended', 1:'playing', 2:'paused', 3:'buffering', 5:'cued' };
+            console.log('[state]', names[e.data] || e.data, 'at', player.getCurrentTime().toFixed(1));
+            if (e.data === 1) {
+              document.getElementById('msg').style.display = 'none';
+              clearTimeout(stableTimer);
+              stableTimer = setTimeout(() => { retries = 0; }, 20000);
+            } else {
+              clearTimeout(stableTimer);
+            }
+          },
+          onError: (e) => {
+            console.error('[YT error]', e.data, 'at', lastTime);
+            if (e.data === 101 || e.data === 150) {
+              location.href = watchUrl;
+            } else if (e.data === 2 || e.data === 100) {
+              showMsg('Video unavailable (error ' + e.data + ')');
+            } else {
+              recover(e.data);
+            }
+          },
+          onPlaybackQualityChange: (e) => console.log('[quality]', e.data)
+        }
+      });
+
+      setInterval(() => {
+        if (player && player.getCurrentTime && player.getPlayerState() === 1) {
+          lastTime = player.getCurrentTime();
+        }
+      }, 1000);
+    }
+
+
+    (function toast() {
+      if (!valid || params.get('toast') === '0') return;
+
+      const ACCENT = '#2dd4bf';
+      const DURATION = 8000;
+
+      const ICON_SVG =
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
+        '<rect width="128" height="128" rx="30" fill="#17171b"/>' +
+        '<path d="M64 14 L108 30 V62 C108 88 90 108 64 118 C38 108 20 88 20 62 V30 Z" ' +
+        'fill="none" stroke="#2dd4bf" stroke-width="7" stroke-linejoin="round"/>' +
+        '<path d="M64 44 A22 22 0 1 1 42 66" fill="none" stroke="#2dd4bf" stroke-width="7" stroke-linecap="round"/>' +
+        '<path d="M33 68 L42 56 L51 68 Z" fill="#2dd4bf"/>' +
+        '<path d="M59 57 L59 75 L75 66 Z" fill="#fff"/>' +
+        '</svg>';
+
+      const el = document.createElement('div');
+      Object.assign(el.style, {
+        position: 'fixed', bottom: '20px', right: '20px', zIndex: '2147483647',
+        display: 'flex', alignItems: 'center', gap: '10px',
+        background: '#17171b', color: '#e6e6ea',
+        border: '1px solid #2a2a30', borderLeft: '3px solid ' + ACCENT,
+        borderRadius: '2px', padding: '9px 14px 9px 10px',
+        font: '12.5px/1.4 "Segoe UI", system-ui, sans-serif',
+        cursor: 'pointer', userSelect: 'none',
+        opacity: '0', transform: 'translateY(6px)',
+        transition: 'opacity .2s ease, transform .2s ease', maxWidth: '320px'
+      });
+
+      const icon = document.createElement('img');
+      icon.src = 'data:image/svg+xml,' + encodeURIComponent(ICON_SVG);
+      icon.alt = '';
+      Object.assign(icon.style, { width: '28px', height: '28px', flex: 'none', display: 'block' });
+
+      const text = document.createElement('div');
+      text.style.minWidth = '0';
+
+      const title = document.createElement('div');
+      title.style.fontWeight = '600';
+      title.textContent = 'Click to copy YouTube link';
+
+      const sub = document.createElement('div');
+      sub.style.cssText = 'color:#888890;font-size:11px;margin-top:2px;word-break:break-all';
+      sub.textContent = videoId + (list ? ' (+ playlist)' : '');
+
+      text.append(title, sub);
+      el.append(icon, text);
+      document.body.appendChild(el);
+
+      let hideTimer;
+      const show = () => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; };
+      const hide = () => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; };
+      const startHide = (ms) => { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms); };
+
+      async function copy(value) {
+        try {
+          await navigator.clipboard.writeText(value);
+          return true;
+        } catch (_) {
+          const ta = document.createElement('textarea');
+          ta.value = value;
+          ta.style.cssText = 'position:fixed;opacity:0;top:0;left:0';
+          document.body.appendChild(ta);
+          ta.select();
+          let ok = false;
+          try { ok = document.execCommand('copy'); } catch (_) {}
+          ta.remove();
+          return ok;
+        }
+      }
+
+      el.addEventListener('mouseenter', () => { clearTimeout(hideTimer); show(); });
+      el.addEventListener('mouseleave', () => startHide(2000));
+      el.addEventListener('click', async () => {
+        const ok = await copy(watchUrl);
+        title.textContent = ok ? 'Copied' : 'Copy failed';
+        title.style.color = ok ? ACCENT : '#f87171';
+        sub.textContent = watchUrl;
+        startHide(2500);
+      });
+
+      setTimeout(show, 50);
+      startHide(DURATION);
+    })();
+  </script>
+</body>
+</html>
