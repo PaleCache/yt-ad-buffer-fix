@@ -35,7 +35,6 @@
       return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
     }
 
-   
     let watchUrl = 'https://www.youtube.com/watch?v=' + videoId;
     if (list) watchUrl += '&list=' + encodeURIComponent(list);
     if (t) watchUrl += '&t=' + encodeURIComponent(t);
@@ -48,7 +47,7 @@
 
     function showMsg(text) {
       const el = document.getElementById('msg');
-      el.textContent = text + ' — ';
+      el.textContent = text + ' - ';
       const a = document.createElement('a');
       a.href = watchUrl;
       a.textContent = 'Open on YouTube';
@@ -131,12 +130,12 @@
       }, 1000);
     }
 
-
-    (function toast() {
+        (function toast() {
       if (!valid || params.get('toast') === '0') return;
 
       const ACCENT = '#2dd4bf';
       const DURATION = 8000;
+      const REPO = 'PaleCache/yt-ad-buffer-fix';
 
       const ICON_SVG =
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">' +
@@ -148,17 +147,28 @@
         '<path d="M59 57 L59 75 L75 66 Z" fill="#fff"/>' +
         '</svg>';
 
+
       const el = document.createElement('div');
       Object.assign(el.style, {
         position: 'fixed', bottom: '20px', right: '20px', zIndex: '2147483647',
-        display: 'flex', alignItems: 'center', gap: '10px',
+        display: 'flex', alignItems: 'center', gap: '12px',
         background: '#17171b', color: '#e6e6ea',
         border: '1px solid #2a2a30',
-        borderRadius: '2px', padding: '9px 14px 9px 10px',
+        borderRadius: '2px', padding: '9px 10px 9px 10px',
         font: '12.5px/1.4 "Segoe UI", system-ui, sans-serif',
-        cursor: 'pointer', userSelect: 'none',
+        userSelect: 'none',
         opacity: '0', transform: 'translateY(6px)',
-        transition: 'opacity .2s ease, transform .2s ease', maxWidth: '320px'
+        transition: 'opacity .2s ease, transform .2s ease', maxWidth: 'calc(100vw - 40px)'
+      });
+
+
+      const link = document.createElement('a');
+      link.href = 'https://github.com/' + REPO;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      Object.assign(link.style, {
+        display: 'flex', alignItems: 'center', gap: '10px',
+        color: 'inherit', textDecoration: 'none', cursor: 'pointer', minWidth: '0'
       });
 
       const icon = document.createElement('img');
@@ -167,24 +177,58 @@
       Object.assign(icon.style, { width: '28px', height: '28px', flex: 'none', display: 'block' });
 
       const text = document.createElement('div');
-      text.style.minWidth = '0';
+      text.style.cssText = 'min-width:0;white-space:nowrap';
 
       const title = document.createElement('div');
       title.style.fontWeight = '600';
-      title.textContent = 'Click to copy YouTube link';
+      title.textContent = 'Powered by Stars and Delusion';
 
       const sub = document.createElement('div');
-      sub.style.cssText = 'color:#888890;font-size:11px;margin-top:2px;word-break:break-all';
-      sub.textContent = videoId + (list ? ' (+ playlist)' : '');
+      sub.style.cssText = 'color:#888890;font-size:11px;margin-top:2px';
+      sub.textContent = 'Made with 🩵 by PaleCache';
 
-      text.append(title, sub);
-      el.append(icon, text);
-      document.body.appendChild(el);
+      const stars = document.createElement('div');
+      stars.style.cssText = 'color:' + ACCENT + ';font-size:11px;margin-top:2px;display:none';
 
-      let hideTimer;
-      const show = () => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; };
-      const hide = () => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; };
-      const startHide = (ms) => { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms); };
+      const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'm'
+                      : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'k'
+                      : String(n);
+
+      const showStars = (n) => {
+        stars.textContent = fmt(n) + (n === 1 ? ' star' : ' stars');
+        stars.style.display = 'block';
+      };
+
+
+      const CACHE_KEY = 'ghstars:' + REPO;
+      let cached = null;
+      try { cached = JSON.parse(localStorage.getItem(CACHE_KEY)); } catch (_) {}
+
+      if (cached && Date.now() - cached.t < 86400000) {
+        showStars(cached.n);
+      } else {
+        fetch('https://api.github.com/repos/' + REPO)
+          .then(r => r.json())
+          .then(d => {
+            if (typeof d.stargazers_count !== 'number') return;
+            showStars(d.stargazers_count);
+            try { localStorage.setItem(CACHE_KEY, JSON.stringify({ n: d.stargazers_count, t: Date.now() })); } catch (_) {}
+          })
+          .catch(() => {});
+      }
+
+      text.append(title, sub, stars);
+      link.append(icon, text);
+      const copyBtn = document.createElement('button');
+      copyBtn.type = 'button';
+      copyBtn.textContent = 'Copy YouTube link';
+      Object.assign(copyBtn.style, {
+        flex: 'none', background: 'transparent', color: ACCENT,
+        border: '1px solid #2a2a30', borderRadius: '2px',
+        padding: '6px 9px', font: 'inherit', fontSize: '11px',
+        cursor: 'pointer',
+        whiteSpace: 'nowrap',
+      });
 
       async function copy(value) {
         try {
@@ -203,15 +247,27 @@
         }
       }
 
+      copyBtn.addEventListener('click', async () => {
+        const ok = await copy(watchUrl);
+        copyBtn.textContent = ok ? 'Copied' : 'Copy failed';
+        copyBtn.style.color = ok ? ACCENT : '#f87171';
+        startHide(2500);
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy YouTube link';
+          copyBtn.style.color = ACCENT;
+        }, 2000);
+      });
+
+      el.append(link, copyBtn);
+      document.body.appendChild(el);
+
+      let hideTimer;
+      const show = () => { el.style.opacity = '1'; el.style.transform = 'translateY(0)'; };
+      const hide = () => { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; };
+      const startHide = (ms) => { clearTimeout(hideTimer); hideTimer = setTimeout(hide, ms); };
+
       el.addEventListener('mouseenter', () => { clearTimeout(hideTimer); show(); });
       el.addEventListener('mouseleave', () => startHide(2000));
-      el.addEventListener('click', async () => {
-        const ok = await copy(watchUrl);
-        title.textContent = ok ? 'Copied' : 'Copy failed';
-        title.style.color = ok ? ACCENT : '#f87171';
-        sub.textContent = watchUrl;
-        startHide(2500);
-      });
 
       setTimeout(show, 50);
       startHide(DURATION);
