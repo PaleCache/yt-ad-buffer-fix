@@ -27,6 +27,8 @@
     const valid = /^[\w-]{11}$/.test(videoId);
     const list = params.get('list');
     const t = params.get('t');
+  
+    
 
     function parseTime(s) {
       if (!s) return 0;
@@ -63,7 +65,17 @@
       retries++;
       console.warn('Recovering from error', code, 'at', lastTime, 'retry', retries);
       showMsg('Error ' + code + ' at ' + Math.floor(lastTime) + 's, retrying (' + retries + '/' + MAX_RETRIES + ')');
-      player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime - 1) });
+      if (list) {
+        const idx = player.getPlaylistIndex();
+        player.loadPlaylist({
+          listType: 'playlist',
+          list: list,
+          index: idx >= 0 ? idx : 0,
+          startSeconds: Math.max(0, lastTime - 1)
+        });
+      } else {
+        player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime - 1) });
+      }
     }
 
     function onYouTubeIframeAPIReady() {
@@ -77,14 +89,15 @@
         width: '100%',
         height: '100%',
         playerVars: {
-          autoplay: 1,
-          start: parseTime(t),
-          rel: 0,
-          modestbranding: 1,
-          playsinline: 1,
-          enablejsapi: 1,
-          origin: location.origin
-        },
+        autoplay: 1,
+        start: parseTime(t),
+        rel: 0,
+        modestbranding: 1,
+        playsinline: 1,
+        enablejsapi: 1,
+        origin: location.origin,
+        ...(list ? { listType: 'playlist', list: list } : {})
+      },
         events: {
           onReady: (e) => {
             e.target.unMute();
@@ -113,6 +126,9 @@
             console.error('[YT error]', e.data, 'at', lastTime);
             if (e.data === 101 || e.data === 150) {
               location.href = watchUrl;
+            } else if (e.data === 2 && list && !listDropped) {
+              listDropped = true;
+              player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime) });
             } else if (e.data === 2 || e.data === 100) {
               showMsg('Video unavailable (error ' + e.data + ')');
             } else {
