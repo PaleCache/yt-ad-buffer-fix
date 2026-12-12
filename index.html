@@ -65,7 +65,17 @@
     }
   }
 
-
+  function loadList() {
+    let attempts = 0;
+    const tryLoad = () => {
+      const ids = player.getPlaylist && player.getPlaylist();
+      if (ids && ids.length) { startPlaylist(); return; }
+      if (++attempts > 4) { showMsg('Playlist failed to load'); return; }
+      player.loadPlaylist({ listType: 'playlist', list: list, index: 0, startSeconds: parseTime(t) });
+      setTimeout(tryLoad, 3000);
+    };
+    tryLoad();
+  }
   function startPlaylist() {
     let tries = 0;
     const iv = setInterval(() => {
@@ -138,7 +148,7 @@
     }
 
   player = new YT.Player('player', {
-    videoId,
+    ...(list ? {} : { videoId }),
     width: '100%',
     height: '100%',
     playerVars: {
@@ -155,15 +165,7 @@
         onReady: (e) => {
           e.target.unMute();
           e.target.playVideo();
-          if (list) {
-          player.loadPlaylist({
-            listType: 'playlist',
-            list: list,
-            index: 0,
-            startSeconds: parseTime(t)
-          });
-          startPlaylist();
-        }
+          if (list) loadList();
 
           setTimeout(() => {
             const s = e.target.getPlayerState();
