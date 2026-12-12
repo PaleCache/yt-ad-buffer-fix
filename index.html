@@ -57,13 +57,17 @@
     }
 
     function startShuffled() {
-    if (!shuffleOn || !list || !player) return;
-    const ids = player.getPlaylist && player.getPlaylist();
-    player.setShuffle(true);
-    if (ids && ids.length > 1) {
-      player.playVideoAt(Math.floor(Math.random() * ids.length));
+      if (!shuffleOn || !list || !player) return;
+      const ids = player.getPlaylist && player.getPlaylist();
+      if (ids && ids.length > 1) {
+        player.loadPlaylist({
+          listType: 'playlist',
+          list: list,
+          index: Math.floor(Math.random() * ids.length)
+        });
+      }
+      setTimeout(applyShuffle, 1500);
     }
-  }
 
     function showMsg(text) {
       const el = document.getElementById('msg');
