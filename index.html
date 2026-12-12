@@ -208,7 +208,7 @@ function onYouTubeIframeAPIReady() {
         }, 4000);
 
         const unmuteOnClick = () => {
-          try { player.unMute(); player.setVolume(100); } catch (_) {}
+          try { player.unMute(); } catch (_) {}
           document.removeEventListener('click', unmuteOnClick, true);
           document.removeEventListener('keydown', unmuteOnClick, true);
         };
