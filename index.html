@@ -13,11 +13,49 @@
     #msg { position:fixed; top:8px; left:8px; color:#fff; font:13px sans-serif;
            background:rgba(0,0,0,.6); padding:6px 10px; display:none; z-index:9; }
     #msg a { color:#2dd4bf; }
+    #queue { position:fixed; top:0; left:50%; transform:translateX(-50%); z-index:10;
+         width:min(420px, calc(100vw - 20px)); font:13px system-ui, sans-serif;
+         color:#e6e6ea; display:none; flex-direction:column; align-items:center; }
+    #qtab { background:rgba(23,23,27,.85); color:#2dd4bf; border:1px solid #2a2a30; border-top:0;
+            border-radius:0 0 8px 8px; padding:6px 18px; font:inherit; cursor:pointer; opacity:.5; }
+    #queue.open #qtab, #qtab:hover { opacity:1; }
+    #qpanel { width:100%; margin-top:4px; background:rgba(23,23,27,.96); border:1px solid #2a2a30;
+              border-radius:8px; overflow:hidden; max-height:0; opacity:0; visibility:hidden;
+              transform:translateY(-8px); transition:all .2s ease; }
+    #queue.open #qpanel { max-height:70vh; opacity:1; visibility:visible; transform:none; }
+    #qsearch { display:block; width:100%; background:#0f0f12; color:#fff; border:0;
+              border-bottom:1px solid #2a2a30; padding:10px 12px; font:inherit; outline:none; }
+    #qlist { max-height:calc(70vh - 40px); overflow-y:auto; overscroll-behavior:contain; }
+    .qrow { display:flex; align-items:center; gap:10px; width:100%; padding:6px 10px; background:none;
+            border:0; color:inherit; font:inherit; text-align:left; cursor:pointer; }
+    .qrow:hover { background:#24242b; }
+    .qrow.current { background:#14332f; }
+    .qrow[hidden] { display:none; }
+    .qnum { width:30px; flex:none; text-align:right; color:#888890; }
+    .qrow img { width:80px; height:45px; flex:none; object-fit:cover; border-radius:4px; }
+    .qtitle { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+    body { display:flex; flex-direction:column; }
+    #player { flex:1 1 0; height:auto; min-height:200px; }
+    #queue { position:static; transform:none; align-self:center; flex:none; }
+    #qpanel { max-height:0; }
+    #queue.open #qpanel { max-height:45vh; }
+    #qlist { max-height:calc(45vh - 40px); }
+    #msg { position:static; flex:none; }
+    #queue { order:-1; }
+    #qtab img { width:16px; height:16px; vertical-align:-3px; margin-right:4px; }
+    #qtab, #qpanel, #qsearch { border:0; outline:none; }
   </style>
 </head>
 <body>
   <div id="player"></div>
   <div id="msg"></div>
+  <div id="queue">
+  <button id="qtab" type="button"><img src="icon.svg" alt=""> Queue</button>
+  <div id="qpanel">
+    <input id="qsearch" type="search" placeholder="Search songs or number..." autocomplete="off">
+    <div id="qlist"></div>
+  </div>
+</div>
 
   <script src="https://www.youtube.com/iframe_api"
           onerror="showMsg('YouTube IFrame API blocked or failed to load')"></script>
@@ -121,6 +159,7 @@ function fetchYtPlaylistIds(listId, vid) {
 function play(i, start) {
   qi = i;
   player.loadVideoById({ videoId: queue[i], startSeconds: start || 0 });
+  markCurrent();
 }
 
 function next() {
@@ -153,6 +192,125 @@ function recover(code) {
   console.warn('Recovering from error', code, 'at', lastTime, 'retry', retries);
   showMsg('Error ' + code + ' at ' + Math.floor(lastTime) + 's, retrying (' + retries + '/' + MAX_RETRIES + ')');
   play(qi, Math.max(0, lastTime - 1));
+}
+
+const rows = [];
+
+async function getTitle(id) {
+  const key = 'yttitle:' + id;
+  try { const c = localStorage.getItem(key); if (c) return c; } catch (_) {}
+  const url = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
+  const sources = [
+    'https://www.youtube.com/oembed?format=json&url=' + url,
+    'https://noembed.com/embed?url=' + url
+  ];
+  for (const src of sources) {
+    try {
+      const d = await (await fetch(src)).json();
+      if (d.title) {
+        const name = d.author_name ? d.title + ' · ' + d.author_name : d.title;
+        try { localStorage.setItem(key, name); } catch (_) {}
+        return name;
+      }
+    } catch (_) {}
+  }
+  return null;
+}
+
+function markCurrent() {
+  rows.forEach((r, i) => r.classList.toggle('current', i === qi));
+}
+
+function filterRows() {
+  const q = document.getElementById('qsearch').value.trim().toLowerCase();
+  rows.forEach((r, i) => {
+    r.hidden = q !== '' && String(i + 1) !== q && !r.dataset.title.includes(q);
+  });
+}
+
+function buildPanel() {
+  if (queue.length < 2) return;
+  const root = document.getElementById('queue');
+  const tab = document.getElementById('qtab');
+  const search = document.getElementById('qsearch');
+  const listEl = document.getElementById('qlist');
+  let loaded = false, closeTimer;
+
+  queue.forEach((id, i) => {
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'qrow';
+    row.dataset.title = '';
+
+    const num = document.createElement('span');
+    num.className = 'qnum';
+    num.textContent = i + 1;
+
+    const img = document.createElement('img');
+    img.loading = 'lazy';
+    img.alt = '';
+    img.src = 'https://i.ytimg.com/vi/' + id + '/mqdefault.jpg';
+
+    const title = document.createElement('span');
+    title.className = 'qtitle';
+    title.textContent = 'Loading...';
+
+    row.append(num, img, title);
+    row.addEventListener('click', () => {
+      retries = 0; errStreak = 0; lastTime = 0;
+      play(i);
+    });
+    listEl.appendChild(row);
+    rows.push(row);
+  });
+
+  async function loadTitles() {
+    if (loaded) return;
+    loaded = true;
+    let n = 0;
+    const worker = async () => {
+      while (n < queue.length) {
+        const i = n++;
+        const name = await getTitle(queue[i]);
+        rows[i].querySelector('.qtitle').textContent = name || queue[i];
+        rows[i].dataset.title = (name || queue[i]).toLowerCase();
+        if (search.value) filterRows();
+      }
+    };
+    await Promise.all(Array.from({ length: 6 }, worker));
+  }
+
+  function open() {
+    clearTimeout(closeTimer);
+    if (root.classList.contains('open')) return;
+    root.classList.add('open');
+    loadTitles();
+    const cur = rows[qi];
+    if (cur) listEl.scrollTop = cur.offsetTop - listEl.offsetTop - 60;
+  }
+
+  function close() {
+    clearTimeout(closeTimer);
+    root.classList.remove('open');
+    search.blur();
+  }
+
+  function scheduleClose() {
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(() => {
+      if (document.activeElement !== search) close();
+    }, 400);
+  }
+
+  root.addEventListener('mouseenter', open);
+  root.addEventListener('mouseleave', scheduleClose);
+  search.addEventListener('blur', () => { if (!root.matches(':hover')) scheduleClose(); });
+  search.addEventListener('input', filterRows);
+  tab.addEventListener('click', open);
+  document.addEventListener('keydown', (k) => { if (k.key === 'Escape') close(); });
+
+  root.style.display = 'flex';
+  markCurrent();
 }
 
 async function buildQueue() {
@@ -197,6 +355,7 @@ function onYouTubeIframeAPIReady() {
         await buildQueue();
         e.target.unMute();
         play(qi, shuffleOn && list ? 0 : parseTime(t));
+        buildPanel();
 
         setTimeout(() => {
           const s = e.target.getPlayerState();
@@ -215,10 +374,11 @@ function onYouTubeIframeAPIReady() {
         document.addEventListener('click', unmuteOnClick, true);
         document.addEventListener('keydown', unmuteOnClick, true);
 
-        document.addEventListener('keydown', (k) => {
-          if (k.key === 'n' || k.key === 'N') next();
-          if (k.key === 'p' || k.key === 'P') prev();
-        });
+      document.addEventListener('keydown', (k) => {
+        if (k.target.tagName === 'INPUT') return;
+        if (k.key === 'n' || k.key === 'N') next();
+        if (k.key === 'p' || k.key === 'P') prev();
+      });
       },
       onStateChange: (e) => {
         const names = { '-1':'unstarted', 0:'ended', 1:'playing', 2:'paused', 3:'buffering', 5:'cued' };
@@ -274,7 +434,7 @@ function onYouTubeIframeAPIReady() {
 
       const el = document.createElement('div');
       Object.assign(el.style, {
-        position: 'fixed', bottom: '20px', right: '20px', zIndex: '2147483647',
+        position: 'static', alignSelf: 'center', flex: 'none', margin: '6px',
         display: 'flex', alignItems: 'center', gap: '12px',
         background: '#17171b', color: '#e6e6ea',
         border: '1px solid #2a2a30',
