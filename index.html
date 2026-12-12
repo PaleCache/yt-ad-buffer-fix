@@ -45,6 +45,7 @@
   let lastTime = 0;
   let retries = 0;
   let skips = 0;
+  let listReady = false;
   let stableTimer;
   const MAX_RETRIES = 3;
   const MAX_SKIPS = 10;
@@ -69,7 +70,7 @@
     let attempts = 0;
     const tryLoad = () => {
       const ids = player.getPlaylist && player.getPlaylist();
-      if (ids && ids.length) { startPlaylist(); return; }
+      if (ids && ids.length) { listReady = true; startPlaylist(); return; }
       if (++attempts > 4) { showMsg('Playlist failed to load'); return; }
       player.loadPlaylist({ listType: 'playlist', list: list, index: 0, startSeconds: parseTime(t) });
       setTimeout(tryLoad, 3000);
@@ -200,9 +201,12 @@
           console.error('[YT error]', e.data, 'at', lastTime);
           if (e.data === 101 || e.data === 150) {
             if (hasList()) skipOrFail(e.data, 'Not embeddable');
-            else location.href = watchUrl; // single video: only YouTube can play it
-          } else if (e.data === 2 || e.data === 100) {
-            skipOrFail(e.data, 'Video unavailable');
+            else location.href = watchUrl; 
+            } else if (e.data === 2 && list && !listReady) {
+              console.log('[YT error] 2 ignored while the playlist is loading');
+            } else if (e.data === 2 || e.data === 100) {
+              skipOrFail(e.data, 'Video unavailable');
+
           } else {
             recover(e.data);
           }
