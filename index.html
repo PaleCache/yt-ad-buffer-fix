@@ -123,6 +123,7 @@
       },
         events: {
           onReady: (e) => {
+            applyShuffle();
             e.target.unMute();
             e.target.playVideo();
             setTimeout(() => {
@@ -130,9 +131,17 @@
               if (s === YT.PlayerState.UNSTARTED || s === YT.PlayerState.CUED) {
                 e.target.mute();
                 e.target.playVideo();
-                showMsg('Browser blocked autoplay with sound, use the speaker button');
+                showMsg('Click anywhere to unmute');
               }
             }, 3000);
+
+            const unmuteOnClick = () => {
+              try { player.unMute(); player.setVolume(100); } catch (_) {}
+              document.removeEventListener('click', unmuteOnClick, true);
+              document.removeEventListener('keydown', unmuteOnClick, true);
+            };
+            document.addEventListener('click', unmuteOnClick, true);
+            document.addEventListener('keydown', unmuteOnClick, true);
           },
           onStateChange: (e) => {
             const names = { '-1':'unstarted', 0:'ended', 1:'playing', 2:'paused', 3:'buffering', 5:'cued' };
