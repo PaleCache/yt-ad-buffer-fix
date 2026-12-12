@@ -98,18 +98,25 @@ function fetchIds(cb) {
   });
 }
 
+let queueIds = null;
+
 function startList(ids) {
   listReady = true;
-  let idx = ids.indexOf(videoId);
-  if (shuffleOn) idx = Math.floor(Math.random() * ids.length);
-  if (idx < 0) idx = 0;
-  player.loadPlaylist({
-    listType: 'playlist',
-    list: list,
-    index: idx,
-    startSeconds: shuffleOn ? 0 : parseTime(t)
-  });
-  setTimeout(applyShuffle, 1500);
+  if (!ids || !ids.length) {
+    player.loadPlaylist({ listType: 'playlist', list: list, index: 0 });
+    return;
+  }
+  queueIds = ids.slice(0, 200);
+  let idx = queueIds.indexOf(videoId);
+  if (shuffleOn) {
+    for (let i = queueIds.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [queueIds[i], queueIds[j]] = [queueIds[j], queueIds[i]];
+    }
+    idx = 0;
+  }
+  if (idx < 0) { queueIds.unshift(videoId); idx = 0; }
+  player.loadPlaylist(queueIds, idx, shuffleOn ? 0 : parseTime(t));
 }
 
 function hasList() {
@@ -134,15 +141,11 @@ function recover(code) {
   retries++;
   console.warn('Recovering from error', code, 'at', lastTime, 'retry', retries);
   showMsg('Error ' + code + ' at ' + Math.floor(lastTime) + 's, retrying (' + retries + '/' + MAX_RETRIES + ')');
-  if (list) {
+  if (list && queueIds) {
     const idx = player.getPlaylistIndex();
-    player.loadPlaylist({
-      listType: 'playlist',
-      list: list,
-      index: idx >= 0 ? idx : 0,
-      startSeconds: Math.max(0, lastTime - 1)
-    });
-    setTimeout(applyShuffle, 1500);
+    player.loadPlaylist(queueIds, idx >= 0 ? idx : 0, Math.max(0, lastTime - 1));
+  } else if (list) {
+    player.loadPlaylist({ listType: 'playlist', list: list, index: 0 });
   } else {
     player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime - 1) });
   }
