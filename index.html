@@ -46,6 +46,24 @@
     let retries = 0;
     let stableTimer;
     const MAX_RETRIES = 3;
+    let listDropped = false;
+    const shuffleOn = params.get('shuffle') === '1';
+    let shuffleApplied = false;
+
+    function applyShuffle() {
+      if (list && player && typeof player.setShuffle === 'function') {
+        player.setShuffle(shuffleOn);
+      }
+    }
+
+    function startShuffled() {
+    if (!shuffleOn || !list || !player) return;
+    const ids = player.getPlaylist && player.getPlaylist();
+    player.setShuffle(true);
+    if (ids && ids.length > 1) {
+      player.playVideoAt(Math.floor(Math.random() * ids.length));
+    }
+  }
 
     function showMsg(text) {
       const el = document.getElementById('msg');
@@ -73,6 +91,7 @@
           index: idx >= 0 ? idx : 0,
           startSeconds: Math.max(0, lastTime - 1)
         });
+        setTimeout(applyShuffle, 1500);
       } else {
         player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime - 1) });
       }
@@ -115,6 +134,7 @@
             const names = { '-1':'unstarted', 0:'ended', 1:'playing', 2:'paused', 3:'buffering', 5:'cued' };
             console.log('[state]', names[e.data] || e.data, 'at', player.getCurrentTime().toFixed(1));
             if (e.data === 1) {
+              if (!shuffleApplied) { shuffleApplied = true; startShuffled(); }
               document.getElementById('msg').style.display = 'none';
               clearTimeout(stableTimer);
               stableTimer = setTimeout(() => { retries = 0; }, 20000);
