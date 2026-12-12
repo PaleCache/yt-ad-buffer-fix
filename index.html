@@ -22,131 +22,137 @@
   <script src="https://www.youtube.com/iframe_api"
           onerror="showMsg('YouTube IFrame API blocked or failed to load')"></script>
   <script>
-  const params = new URLSearchParams(location.search);
-  const videoId = params.get('v') || '';
-  const valid = /^[\w-]{11}$/.test(videoId);
-  const list = params.get('list');
-  const isMix = !!list && list.startsWith('RD');
-  const t = params.get('t');
-  const shuffleOn = params.get('shuffle') === '1';
+const params = new URLSearchParams(location.search);
+const videoId = params.get('v') || '';
+const valid = /^[\w-]{11}$/.test(videoId);
+const list = params.get('list');
+const t = params.get('t');
+const shuffleOn = params.get('shuffle') === '1';
 
-  function parseTime(s) {
-    if (!s) return 0;
-    if (/^\d+$/.test(s)) return +s;
-    const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
-    return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+function parseTime(s) {
+  if (!s) return 0;
+  if (/^\d+$/.test(s)) return +s;
+  const m = s.match(/^(?:(\d+)h)?(?:(\d+)m)?(?:(\d+)s)?$/);
+  return m ? (+m[1] || 0) * 3600 + (+m[2] || 0) * 60 + (+m[3] || 0) : 0;
+}
+
+let watchUrl = 'https://www.youtube.com/watch?v=' + videoId;
+if (list) watchUrl += '&list=' + encodeURIComponent(list);
+if (t) watchUrl += '&t=' + encodeURIComponent(t);
+
+let player;
+let lastTime = 0;
+let retries = 0;
+let skips = 0;
+let listReady = false;
+let stableTimer;
+const MAX_RETRIES = 3;
+const MAX_SKIPS = 10;
+
+function showMsg(text) {
+  const el = document.getElementById('msg');
+  el.textContent = text + ' - ';
+  const a = document.createElement('a');
+  a.href = watchUrl;
+  a.textContent = 'Open on YouTube';
+  el.append(a);
+  el.style.display = 'block';
+}
+
+function applyShuffle() {
+  if (list && player && typeof player.setShuffle === 'function') {
+    player.setShuffle(shuffleOn);
   }
+}
 
-  let watchUrl = 'https://www.youtube.com/watch?v=' + videoId;
-  if (list) watchUrl += '&list=' + encodeURIComponent(list);
-  if (t) watchUrl += '&t=' + encodeURIComponent(t);
+function fetchIds(cb) {
+  const host = document.createElement('div');
+  host.style.cssText = 'position:fixed;left:-9999px;top:0;width:200px;height:200px;';
+  const inner = document.createElement('div');
+  host.appendChild(inner);
+  document.body.appendChild(host);
 
-  let player;
-  let lastTime = 0;
-  let retries = 0;
-  let skips = 0;
-  let listReady = false;
-  let stableTimer;
-  const MAX_RETRIES = 3;
-  const MAX_SKIPS = 10;
+  let probe, done = false, attempts = 0;
+  const finish = (ids) => {
+    if (done) return;
+    done = true;
+    clearInterval(poll);
+    try { probe.destroy(); } catch (_) {}
+    host.remove();
+    cb(ids);
+  };
+  const poll = setInterval(() => {
+    const ids = probe && probe.getPlaylist && probe.getPlaylist();
+    if (ids && ids.length) return finish(ids);
+    if (++attempts > 40) finish(null);
+  }, 300);
 
-  function showMsg(text) {
-    const el = document.getElementById('msg');
-    el.textContent = text + ' - ';
-    const a = document.createElement('a');
-    a.href = watchUrl;
-    a.textContent = 'Open on YouTube';
-    el.append(a);
-    el.style.display = 'block';
-  }
-
-  function applyShuffle() {
-    if (list && player && typeof player.setShuffle === 'function') {
-      player.setShuffle(shuffleOn);
-    }
-  }
-
-  function loadList() {
-    let attempts = 0;
-    const tryLoad = () => {
-      const ids = player.getPlaylist && player.getPlaylist();
-      if (ids && ids.length) { listReady = true; startPlaylist(); return; }
-      if (++attempts > 4) { showMsg('Playlist failed to load'); return; }
-      player.cuePlaylist({ listType: 'playlist', list: list, index: 0 });
-      setTimeout(tryLoad, 3000);
-    };
-    tryLoad();
-  }
-  function startPlaylist() {
-    let tries = 0;
-    const iv = setInterval(() => {
-      const ids = player.getPlaylist && player.getPlaylist();
-      if (!ids || !ids.length) {
-        if (++tries > 30) {
-          clearInterval(iv);
-          showMsg('Playlist failed to load');
-        }
-        return;
+  probe = new YT.Player(inner, {
+    width: 200, height: 200,
+    playerVars: { listType: 'playlist', list: list, origin: location.origin },
+    events: {
+      onReady: (e) => {
+        try { e.target.mute(); e.target.loadPlaylist({ listType: 'playlist', list: list, index: 0 }); } catch (_) {}
       }
-      clearInterval(iv);
-      let idx = ids.indexOf(videoId);
-      if (shuffleOn) idx = Math.floor(Math.random() * ids.length);
-      if (idx < 0) idx = 0;
-      if (idx === 0 && !shuffleOn && !t) {
-        applyShuffle();
-        return;
-      }
-      player.loadPlaylist({
-        listType: 'playlist',
-        list: list,
-        index: idx,
-        startSeconds: shuffleOn ? 0 : parseTime(t)
-      });
-      setTimeout(applyShuffle, 1500);
-    }, 250);
-  }
-
-  function hasList() {
-    return !!(list && player && player.getPlaylist && (player.getPlaylist() || []).length > 1);
-  }
-
-  function skipOrFail(code, msg) {
-    if (hasList() && skips < MAX_SKIPS) {
-      skips++;
-      showMsg(msg + ', skipping');
-      setTimeout(() => player.nextVideo(), 500);
-    } else {
-      showMsg(msg + ' (error ' + code + ')');
     }
-  }
+  });
+}
 
-  function recover(code) {
-    if (retries >= MAX_RETRIES) {
-      showMsg('Playback failed (error ' + code + ') after ' + MAX_RETRIES + ' retries');
-      return;
-    }
-    retries++;
-    console.warn('Recovering from error', code, 'at', lastTime, 'retry', retries);
-    showMsg('Error ' + code + ' at ' + Math.floor(lastTime) + 's, retrying (' + retries + '/' + MAX_RETRIES + ')');
-    if (list) {
-      const idx = player.getPlaylistIndex();
-      player.loadPlaylist({
-        listType: 'playlist',
-        list: list,
-        index: idx >= 0 ? idx : 0,
-        startSeconds: Math.max(0, lastTime - 1)
-      });
-      setTimeout(applyShuffle, 1500);
-    } else {
-      player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime - 1) });
-    }
-  }
+function startList(ids) {
+  listReady = true;
+  let idx = ids.indexOf(videoId);
+  if (shuffleOn) idx = Math.floor(Math.random() * ids.length);
+  if (idx < 0) idx = 0;
+  player.loadPlaylist({
+    listType: 'playlist',
+    list: list,
+    index: idx,
+    startSeconds: shuffleOn ? 0 : parseTime(t)
+  });
+  setTimeout(applyShuffle, 1500);
+}
 
-  function onYouTubeIframeAPIReady() {
-    if (!valid) {
-      showMsg('Use ?v=VIDEO_ID (11 characters)');
-      return;
-    }
+function hasList() {
+  return !!(list && player && player.getPlaylist && (player.getPlaylist() || []).length > 1);
+}
+
+function skipOrFail(code, msg) {
+  if (hasList() && skips < MAX_SKIPS) {
+    skips++;
+    showMsg(msg + ', skipping');
+    setTimeout(() => player.nextVideo(), 500);
+  } else {
+    showMsg(msg + ' (error ' + code + ')');
+  }
+}
+
+function recover(code) {
+  if (retries >= MAX_RETRIES) {
+    showMsg('Playback failed (error ' + code + ') after ' + MAX_RETRIES + ' retries');
+    return;
+  }
+  retries++;
+  console.warn('Recovering from error', code, 'at', lastTime, 'retry', retries);
+  showMsg('Error ' + code + ' at ' + Math.floor(lastTime) + 's, retrying (' + retries + '/' + MAX_RETRIES + ')');
+  if (list) {
+    const idx = player.getPlaylistIndex();
+    player.loadPlaylist({
+      listType: 'playlist',
+      list: list,
+      index: idx >= 0 ? idx : 0,
+      startSeconds: Math.max(0, lastTime - 1)
+    });
+    setTimeout(applyShuffle, 1500);
+  } else {
+    player.loadVideoById({ videoId: videoId, startSeconds: Math.max(0, lastTime - 1) });
+  }
+}
+
+function onYouTubeIframeAPIReady() {
+  if (!valid) {
+    showMsg('Use ?v=VIDEO_ID (11 characters)');
+    return;
+  }
 
   player = new YT.Player('player', {
     ...(list ? {} : { videoId }),
@@ -161,66 +167,70 @@
       enablejsapi: 1,
       origin: location.origin
     },
-
-      events: {
-        onReady: (e) => {
-          e.target.unMute();
+    events: {
+      onReady: (e) => {
+        e.target.unMute();
+        if (list) {
+          fetchIds((ids) => {
+            if (ids) startList(ids);
+            else showMsg('Playlist failed to load');
+          });
+        } else {
           e.target.playVideo();
-          if (list) loadList();
+        }
 
-          setTimeout(() => {
-            const s = e.target.getPlayerState();
-            if (s === YT.PlayerState.UNSTARTED || s === YT.PlayerState.CUED) {
-              e.target.mute();
-              e.target.playVideo();
-              showMsg('Click anywhere to unmute');
-            }
-          }, 3000);
-
-          const unmuteOnClick = () => {
-            try { player.unMute(); player.setVolume(100); } catch (_) {}
-            document.removeEventListener('click', unmuteOnClick, true);
-            document.removeEventListener('keydown', unmuteOnClick, true);
-          };
-          document.addEventListener('click', unmuteOnClick, true);
-          document.addEventListener('keydown', unmuteOnClick, true);
-        },
-        onStateChange: (e) => {
-          const names = { '-1':'unstarted', 0:'ended', 1:'playing', 2:'paused', 3:'buffering', 5:'cued' };
-          console.log('[state]', names[e.data] || e.data, 'at', player.getCurrentTime().toFixed(1));
-          if (e.data === 1) {
-            skips = 0;
-            document.getElementById('msg').style.display = 'none';
-            clearTimeout(stableTimer);
-            stableTimer = setTimeout(() => { retries = 0; }, 20000);
-          } else {
-            clearTimeout(stableTimer);
+        setTimeout(() => {
+          const s = e.target.getPlayerState();
+          if (s === YT.PlayerState.UNSTARTED || s === YT.PlayerState.CUED) {
+            e.target.mute();
+            e.target.playVideo();
+            showMsg('Click anywhere to unmute');
           }
-        },
-        onError: (e) => {
-          console.error('[YT error]', e.data, 'at', lastTime);
-          if (e.data === 101 || e.data === 150) {
-            if (hasList()) skipOrFail(e.data, 'Not embeddable');
-            else location.href = watchUrl; 
-            } else if (e.data === 2 && list && !listReady) {
-              console.log('[YT error] 2 ignored while the playlist is loading');
-            } else if (e.data === 2 || e.data === 100) {
-              skipOrFail(e.data, 'Video unavailable');
+        }, 3000);
 
-          } else {
-            recover(e.data);
-          }
-        },
-        onPlaybackQualityChange: (e) => console.log('[quality]', e.data)
-      }
-    });
+        const unmuteOnClick = () => {
+          try { player.unMute(); player.setVolume(100); } catch (_) {}
+          document.removeEventListener('click', unmuteOnClick, true);
+          document.removeEventListener('keydown', unmuteOnClick, true);
+        };
+        document.addEventListener('click', unmuteOnClick, true);
+        document.addEventListener('keydown', unmuteOnClick, true);
+      },
+      onStateChange: (e) => {
+        const names = { '-1':'unstarted', 0:'ended', 1:'playing', 2:'paused', 3:'buffering', 5:'cued' };
+        console.log('[state]', names[e.data] || e.data, 'at', player.getCurrentTime().toFixed(1));
+        if (e.data === 1) {
+          skips = 0;
+          document.getElementById('msg').style.display = 'none';
+          clearTimeout(stableTimer);
+          stableTimer = setTimeout(() => { retries = 0; }, 20000);
+        } else {
+          clearTimeout(stableTimer);
+        }
+      },
+      onError: (e) => {
+        console.error('[YT error]', e.data, 'at', lastTime);
+        if (e.data === 101 || e.data === 150) {
+          if (hasList()) skipOrFail(e.data, 'Not embeddable');
+          else location.href = watchUrl;
+        } else if (e.data === 2 && list && !listReady) {
+          
+        } else if (e.data === 2 || e.data === 100) {
+          skipOrFail(e.data, 'Video unavailable');
+        } else {
+          recover(e.data);
+        }
+      },
+      onPlaybackQualityChange: (e) => console.log('[quality]', e.data)
+    }
+  });
 
-    setInterval(() => {
-      if (player && player.getCurrentTime && player.getPlayerState() === 1) {
-        lastTime = player.getCurrentTime();
-      }
-    }, 1000);
-  }
+  setInterval(() => {
+    if (player && player.getCurrentTime && player.getPlayerState() === 1) {
+      lastTime = player.getCurrentTime();
+    }
+  }, 1000);
+}
 
         (function toast() {
       if (!valid || params.get('toast') === '0') return;
