@@ -72,7 +72,7 @@
       const ids = player.getPlaylist && player.getPlaylist();
       if (ids && ids.length) { listReady = true; startPlaylist(); return; }
       if (++attempts > 4) { showMsg('Playlist failed to load'); return; }
-      player.loadPlaylist({ listType: 'playlist', list: list, index: 0, startSeconds: parseTime(t) });
+      player.cuePlaylist({ listType: 'playlist', list: list, index: 0 });
       setTimeout(tryLoad, 3000);
     };
     tryLoad();
