@@ -213,6 +213,7 @@ function fetchYtPlaylistIds(listId, vid) {
 }
 
 function play(i, start) {
+  if (i !== qi) { retries = 0; lastTime = start || 0; }
   qi = i;
   player.loadVideoById({ videoId: queue[i], startSeconds: start || 0 });
   markCurrent();
@@ -254,7 +255,10 @@ const rows = [];
 
 async function getTitle(id) {
   const key = 'yttitle:' + id;
-  try { const c = localStorage.getItem(key); if (c) return c; } catch (_) {}
+    try {
+    const c = JSON.parse(localStorage.getItem(key));
+    if (c && Date.now() - c.at < 30 * 86400000) return c.name;
+  } catch (_) {}
   const url = encodeURIComponent('https://www.youtube.com/watch?v=' + id);
   const sources = [
     'https://www.youtube.com/oembed?format=json&url=' + url,
@@ -265,7 +269,7 @@ async function getTitle(id) {
       const d = await (await fetch(src)).json();
       if (d.title) {
         const name = d.author_name ? d.title + ' · ' + d.author_name : d.title;
-        try { localStorage.setItem(key, name); } catch (_) {}
+        try { localStorage.setItem(key, JSON.stringify({ name, at: Date.now() })); } catch (_) {}
         return name;
       }
     } catch (_) {}
@@ -447,6 +451,7 @@ function onYouTubeIframeAPIReady() {
         } else {
           clearTimeout(stableTimer);
         }
+        if (typeof onExtraState === 'function') onExtraState(e.data);
         if (e.data === 0 && queue.length > 1) next();
       },
       onError: (e) => {
@@ -617,6 +622,9 @@ function onYouTubeIframeAPIReady() {
       setTimeout(show, 50);
       startHide(DURATION);
     })();
+
+    
   </script>
+  <script src="extras.js"></script>
 </body>
 </html>
