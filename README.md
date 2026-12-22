@@ -3,9 +3,9 @@
   <img src="./extension/icon-128.png" alt="R00TED Logo" width="128">
 </p>
 
-# YT Ad Buffer Fix
+# Ad Buffer Fix +
 
-YT Ad Buffer Fix is a browser extension that opens YouTube videos in a standalone embedded player.
+Ad Buffer Fix + is a browser extension that opens YouTube videos in a standalone embedded player.
 
 Features include:
 - Standalone YouTube player
@@ -22,7 +22,7 @@ Features include:
 
 **Don't rely on a single server. Run your own instance!**
 
-YT Ad Buffer Fix is designed to let anyone host their own copy of the player. While an official instance is provided for convenience, you're encouraged to host your own whenever possible.
+Ad Buffer Fix + is designed to let anyone host their own copy of the player. While an official instance is provided for convenience, you're encouraged to host your own whenever possible.
 
 Running your own instance helps keep the project decentralized, accessible, and in the hands of its community.
 
@@ -51,7 +51,7 @@ Install the extension through the Firefox Add-ons store:
 
 https://addons.mozilla.org/
 
-Search for **YT Ad Buffer Fix**.
+Search for **Ad Buffer Fix +**.
 
 ### Google Chrome, Brave etc..
 
@@ -78,7 +78,7 @@ That's it! The extension should now appear in your installed extensions.
 1. Download the latest version from GitHub.
 2. Replace your existing extension files with the updated files.
 3. Navigate to `chrome://extensions/`.
-4. Click the Reload button on YT Ad Buffer Fix.
+4. Click the Reload button on Ad Buffer Fix +.
 
 The same installation method works with other Chromium-based browsers, including Brave and Microsoft Edge.
 
@@ -88,7 +88,7 @@ The same installation method works with other Chromium-based browsers, including
 
 You don't have to use the official hosted player. In fact, hosting your own is encouraged!
 
-YT Ad Buffer Fix allows you to configure your own player server. You can use GitHub Pages, Node.js, or Python.
+Ad Buffer Fix + allows you to configure your own player server. You can use GitHub Pages, Node.js, or Python.
 
 The player is a static website. You don't need a VPS, database, or complicated backend.
 
@@ -132,7 +132,7 @@ Make sure your deployed website contains all the required player files:
 
 **Step 4 – Configure the extension**
 
-1. Open YT Ad Buffer Fix.
+1. Open Ad Buffer Fix +.
 2. Find the **Server URL** setting.
 3. Replace the default URL with your GitHub Pages URL.
 4. Click outside the input to save.
@@ -179,7 +179,7 @@ Your player should now be available at:
 
 **Step 4 – Configure the extension**
 
-1. Open YT Ad Buffer Fix.
+1. Open Ad Buffer Fix +.
 2. Find the **Server URL** setting.
 3. Change it to:
 
@@ -269,7 +269,7 @@ Local hosting may not provide exactly the same playback compatibility as an HTTP
 
 ## Extension settings
 
-YT Ad Buffer Fix includes several configurable options.
+Ad Buffer Fix + includes several configurable options.
 
 | Setting | Description |
 |---|---|
@@ -298,7 +298,7 @@ Your server URL is saved in your browser.
 
 ## Privacy
 
-YT Ad Buffer Fix stores settings and related data locally in your browser.
+Ad Buffer Fix + stores settings and related data locally in your browser.
 
 The developer does not receive your saved playlists, settings, or debug logs.
 
@@ -310,7 +310,7 @@ For more information, see the included `privacy.html`.
 
 ## Donations
 
-If you enjoy YT Ad Buffer Fix and would like to support its development, donations are appreciated!
+If you enjoy Ad Buffer Fix + and would like to support its development, donations are appreciated!
 
 **Monero (XMR)**
 
@@ -334,7 +334,7 @@ https://github.com/PaleCache/yt-ad-buffer-fix/issues
 
 ## Credits
 
-**YT Ad Buffer Fix**
+**Ad Buffer Fix +**
 
 Made with 🩵 by PaleCache.
 
