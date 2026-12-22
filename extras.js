@@ -237,13 +237,6 @@ function buildPanel() {
 const ach = document.createElement('div');
 ach.id = 'ach';
 document.body.append(ach);
-let smooth = 0, buffered = false;
-const awards = {
-  1: 'One whole video. Incredible.',
-  10: 'Survived 10 videos without buffering',
-  25: '25 videos. The infrastructure is confused.',
-  50: '50 videos. Please go outside.'
-};
 let titledId = '';
 function onExtraState(state) {
   if (state === 1) {
@@ -252,27 +245,13 @@ function onExtraState(state) {
     store.set('recent', [{ id: d.video_id, title: d.title, at: Date.now() }, ...others].slice(0, 20));
     refreshLibrary();
   }
-  if (state === 3 && player.getCurrentTime() > 3) { buffered = true; smooth = 0; }
-  if (state === 0) {
-    if (!buffered && awards[++smooth]) {
-      ach.textContent = '🏆 ' + awards[smooth];
-      ach.style.display = 'block';
-      setTimeout(() => ach.style.display = 'none', 6000);
-    }
-    buffered = false;
-  }
 }
-
-
-
 
 (function notifications() {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.style.cssText = 'align-self:center;flex:none;background:none;border:0;color:#2dd4bf;font:12px system-ui;cursor:pointer;padding:4px';
   document.body.append(btn);
-
-  if (params.get('notify') !== '1') { btn.textContent = 'Notifications: notify=1 is missing from the address'; return; }
   if (!('Notification' in window)) { btn.textContent = 'Notifications: not supported in this browser'; return; }
   const label = () => {
     if (Notification.permission === 'granted') { btn.remove(); return; }
@@ -295,9 +274,7 @@ function onExtraState(state) {
   let lastId = '';
   const originalState = onExtraState;
   onExtraState = function (state) {
-    const before = ach.textContent;
     originalState(state);
-    if (ach.textContent !== before) notify('Achievement unlocked', ach.textContent);
     if (state !== 1) return;
     const d = player.getVideoData();
     if (d.video_id !== titledId) {
