@@ -1,3 +1,8 @@
+
+<p align="center">
+  <img src="./extension/icon-128.png" alt="R00TED Logo" width="128">
+</p>
+
 # YT Ad Buffer Fix
 
 YT Ad Buffer Fix is a browser extension that opens YouTube videos in a standalone embedded player.
