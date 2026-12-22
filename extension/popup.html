@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <header>
+<div class="brand">
+  <img class="logo" src="icon-48.png" alt="">
+  <div>
+    <h1>Ad Buffer Fix +</h1>
+    <p>Made with 🩵 by: PaleCache</p>
+  </div>
+</div>
+    <label class="switch big" title="Enable or disable the extension">
+      <input type="checkbox" id="enabled">
+      <span class="slider"></span>
+    </label>
+  </header>
+
+  <div id="status" class="status">
+    <span id="statusText">Checking server…</span>
+  </div>
+
+  <main id="main">
+    <section>
+      <div class="row">
+        <div class="label">
+          <strong>Open in new tab</strong>
+          <span>Off = replace the YouTube tab</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="newTab">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div class="row">
+        <div class="label">
+          <strong>Show toast</strong>
+          <span>Notice on the YouTube page</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="showToast">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row">
+        <div class="label">
+          <strong>Add to queue</strong>
+          <span>Off = always open the video</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="queue">
+          <span class="slider"></span>
+        </label>
+      </div>
+
+      <div class="row">
+      <div class="label">
+        <strong>Shuffle playlists</strong>
+        <span>Applies to playlists and mixes</span>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="shuffle">
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="row">
+    <div class="label">
+      <strong>Notifications</strong>
+      <span>Video info</span>
+    </div>
+    <label class="switch">
+      <input type="checkbox" id="notify">
+      <span class="slider"></span>
+    </label>
+  </div>
+    </section>
+
+    <section>
+      <div class="label stacked">
+        <strong>Server URL</strong>
+        <span>
+        Running your own instance helps keep the project decentralized, accessible, and in the hands of its community.
+        <a href="https://github.com/PaleCache/yt-ad-buffer-fix" target="_blank" rel="noopener noreferrer">Host your own instance</a>.
+      </span>
+      </div>
+      <input type="text" id="serverUrl" spellcheck="false" autocomplete="off">
+      <div class="btnrow">
+        <button id="check" class="btn">Connect</button>
+        <button id="test" class="btn">Test</button>
+        <button id="reset" class="btn ghost">Reset</button>
+      </div>
+    </section>
+
+    <section>
+      <div class="row">
+        <div class="label">
+          <strong>Debug</strong>
+          <span>Log to console + panel</span>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="debug">
+          <span class="slider"></span>
+        </label>
+      </div>
+      <div id="debugPanel" hidden>
+        <pre id="log"></pre>
+        <div class="btnrow">
+          <button id="copy" class="btn">Copy</button>
+          <button id="clear" class="btn ghost">Clear</button>
+        </div>
+      </div>
+    </section>
+    <a id="privacy" target="_blank" style="color:var(--accent)">Privacy policy</a>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

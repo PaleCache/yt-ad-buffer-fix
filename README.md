@@ -48,7 +48,7 @@ https://addons.mozilla.org/
 
 Search for **YT Ad Buffer Fix**.
 
-### Google Chrome
+### Google Chrome, Brave etc..
 
 Chrome users can install the extension manually using Developer Mode.
 

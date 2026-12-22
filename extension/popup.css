@@ -1,0 +1,271 @@
+:root {
+    --bg: #121214;
+    --text: #e6e6ea;
+    --muted: #888890;
+    --accent: #2dd4bf;
+    --ok: #4ade80;
+    --bad: #f87171;
+    --field: #1a1a1e;
+    --btn: #25252b;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    width: 300px;
+    background: var(--bg);
+    color: var(--text);
+    font: 12.5px/1.35 "Segoe UI", system-ui, sans-serif;
+    padding: 14px 14px 12px;
+}
+
+header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.logo {
+    width: 28px;
+    height: 28px;
+    display: block;
+}
+
+h1 {
+    font-size: 13px;
+    font-weight: 650;
+}
+
+header p {
+    font-size: 10.5px;
+    color: var(--muted);
+}
+
+.status {
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-bottom: 14px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid #2a2a30;
+}
+
+
+
+main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    transition: opacity 0.15s;
+}
+
+body.off main {
+    opacity: 0.4;
+    pointer-events: none;
+}
+
+.row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 4px 0;
+}
+
+.row + .row {
+    margin-top: 6px;
+}
+
+.label {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.label strong {
+    font-weight: 600;
+    font-size: 12.5px;
+}
+
+.label span {
+    font-size: 10.5px;
+    color: var(--muted);
+    margin-top: 1px;
+}
+
+.label.stacked {
+    margin-bottom: 6px;
+}
+
+input[type="text"] {
+    width: 100%;
+    background: var(--field);
+    color: var(--text);
+    border: none;
+    border-radius: 2px;
+    padding: 8px 9px;
+    font: 11.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    outline: none;
+}
+
+input[type="text"]:focus {
+    outline: 1px solid var(--accent);
+    outline-offset: -1px;
+}
+
+input[type="text"].invalid {
+    outline: 1px solid var(--bad);
+    outline-offset: -1px;
+}
+
+.btnrow {
+    display: flex;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.btn {
+    flex: 1;
+    background: var(--btn);
+    color: var(--text);
+    border: none;
+    border-radius: 2px;
+    padding: 7px 8px;
+    font: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+}
+
+.btn:hover {
+    background: #2e2e36;
+}
+
+.btn:active {
+    background: #1e1e24;
+}
+
+.btn.ghost {
+    background: transparent;
+    color: var(--muted);
+    flex: 0 0 auto;
+    padding: 7px 10px;
+}
+
+.btn.ghost:hover {
+    color: var(--text);
+}
+
+
+
+.switch {
+    position: relative;
+    width: 32px;
+    height: 16px;
+    flex: none;
+    display: inline-block;
+}
+
+.switch.big {
+    width: 38px;
+    height: 20px;
+}
+
+.switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+    position: absolute;
+}
+
+.slider {
+    position: absolute;
+    inset: 0;
+    background: #33333a;
+    border-radius: 999px;
+    cursor: pointer;
+}
+
+.slider::before {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    background: #bbb;
+    border-radius: 50%;
+}
+
+.switch.big .slider::before {
+    width: 16px;
+    height: 16px;
+}
+
+.switch input:checked + .slider {
+    background: var(--accent);
+}
+
+.switch input:checked + .slider::before {
+    transform: translateX(16px);
+    background: #fff;
+}
+
+.switch.big input:checked + .slider::before {
+    transform: translateX(18px);
+}
+
+#log {
+background: var(--field);
+border-radius: 2px;
+padding: 8px;
+height: 110px;
+overflow-y: auto;
+font: 10.5px/1.4 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+color: #a0a0aa;
+white-space: pre-wrap;
+word-break: break-all;
+margin-top: 8px;
+}
+
+#log .ts {
+color: #55555e;
+}
+
+#log .empty {
+color: var(--muted);
+}
+
+::-webkit-scrollbar {
+    width: 5px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #33333a;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+span a,
+span a:visited {
+    color: var(--accent);
+    text-decoration: underline;
+}
+
+span a:hover {
+    opacity: 0.8;
+}
+.switch input:focus-visible + .slider {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
